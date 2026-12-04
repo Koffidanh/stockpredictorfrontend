@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
-import axios from "axios";
-import { useAuth, AuthProvider } from "./AuthContext";
+
+import { useAuth } from "./AuthContext";
 // import { post } from "superagent";
 import { useParams } from "react-router-dom";
 import { API } from "../utils/API";
@@ -109,11 +109,11 @@ export const GlobalProvider = (props) => {
 
   useEffect(() => {
     if (!currentUser) {
+      dispatch({ type: "RESET_USER" });
       return;
     }
 
-    // console.log("GET CURRENT USER");
-    setTimeout(() => getCurrentUser(currentUser.uid), 1500);
+    getCurrentUser(currentUser.uid);
     // setTimeout(() => getStock(), 1500);
   }, [currentUser]);
 
@@ -134,14 +134,7 @@ export const GlobalProvider = (props) => {
   // action: get current user
   const getCurrentUser = async (uid) => {
     try {
-      //Local Call
-      const res = await axios.get("/api/users/" + uid);
-
-      //Online Call
-      // const res = await axios.get(
-      //   "https://stock-prediction-server-edb82b3b4d9b.herokuapp.com/api/users/" +
-      //     uid
-      // );
+      const res = await API.getUser(uid);
 
       if (res.data && res.data[0]) {
         dispatch({ type: "SET_USER", payload: res.data });
@@ -163,13 +156,7 @@ export const GlobalProvider = (props) => {
         for (let i = 0; i < res.data[0].listOfStocks.length; i++) {
           const stockTicker = res.data[0].listOfStocks[i];
           try {
-            //Local Call
-            const response = await axios.get(`/api/stocks/${stockTicker}`);
-
-            //Online call
-            // const response = await axios.get(
-            //   `https://stock-prediction-server-edb82b3b4d9b.herokuapp.com/api/stocks/${stockTicker}`
-            // );
+            const response = await API.getStockByName(stockTicker);
             // console.log("request from Global: ", response.data);
 
             // Assuming the response data is an array of stock objects, push each stock object
@@ -194,7 +181,7 @@ export const GlobalProvider = (props) => {
         );
       }
     } catch (err) {
-      console.log(err);
+      console.error("Unable to load backend user:", err.response?.status, err.response?.data || err.message);
       dispatch({ type: "RESET_USER" });
     }
   };
